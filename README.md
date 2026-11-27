@@ -98,6 +98,7 @@ Built for Read the Docs; see `docs/` (`mkdocs serve` to browse locally):
 - Sample parameters and measured results for the
   [brushed DC](docs/motors/dc.md), [BLDC](docs/motors/bldc.md),
   [3-phase induction](docs/motors/induction.md),
+  [single-phase induction](docs/motors/single-phase-induction.md),
   [stepper](docs/motors/stepper.md), and
   [solenoid/linear actuator](docs/motors/solenoid.md) motor models.
 - The [loop frequencies](docs/loop-frequencies.md) every example fixes
