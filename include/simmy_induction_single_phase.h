@@ -16,7 +16,7 @@ typedef struct {
 typedef struct {
   double statorFlux[2], rotorFlux[2];
   double capacitorVoltage;
-  int auxiliaryClosed;
+  int auxiliaryClosed, mainClosed;
 } SimmySinglePhaseState;
 
 typedef struct {
@@ -41,5 +41,21 @@ void SimmySinglePhaseEvaluate(const SimmySinglePhaseState *state,
 double SimmySinglePhaseStep(SimmySinglePhaseState *state, const SimmySinglePhaseParams *params,
                             double lineVoltage, double mechanicalSpeedRadSec,
                             int requestCutout, double dtSeconds);
+
+/* A pair of ideal inverse-parallel SCRs in series with the main winding.
+ * The auxiliary winding stays open. Initialize here, not with the direct
+ * mains initializer above. The nested motor can be read with Evaluate. */
+typedef struct {
+  SimmySinglePhaseState motor;
+  int conducting; /* +1 positive current, -1 negative current, 0 open */
+} SimmySinglePhaseScrState;
+
+void SimmySinglePhaseScrInit(SimmySinglePhaseScrState *state);
+/* gate = +1 or -1 admits that SCR when forward biased; 0 admits neither.
+ * A latched SCR ignores the gate until current zero. Holds gate, voltage
+ * and speed over the step. Returns interval-average motor torque. */
+double SimmySinglePhaseScrStep(SimmySinglePhaseScrState *state,
+                               const SimmySinglePhaseParams *params, double lineVoltage,
+                               double mechanicalSpeedRadSec, int gate, double dtSeconds);
 
 #endif

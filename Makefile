@@ -45,6 +45,8 @@ test: $(LIB)
 	$(BUILD)/test_induction
 	$(CC) $(CFLAGS) tests/test_induction_single_phase.c $(LIB) $(LDLIBS) -o $(BUILD)/test_induction_single_phase
 	$(BUILD)/test_induction_single_phase
+	$(CC) $(CFLAGS) tests/test_induction_scr.c $(LIB) $(LDLIBS) -o $(BUILD)/test_induction_scr
+	$(BUILD)/test_induction_scr
 	$(CC) $(CFLAGS) tests/test_induction_foc.c $(LIB) $(LDLIBS) -o $(BUILD)/test_induction_foc
 	$(BUILD)/test_induction_foc
 	$(CC) $(CFLAGS) tests/test_induction_ifoc.c $(LIB) $(LDLIBS) -o $(BUILD)/test_induction_ifoc
@@ -77,6 +79,7 @@ examples: $(LIB)
 	$(CC) $(CFLAGS) examples/stepper_compensation.c $(LIB) $(LDLIBS) -o $(BUILD)/stepper_compensation
 	$(CC) $(CFLAGS) examples/induction_vfd.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_vfd
 	$(CC) $(CFLAGS) examples/induction_single_phase.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_single_phase
+	$(CC) $(CFLAGS) examples/induction_scr.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_scr
 	$(CC) $(CFLAGS) examples/induction_foc.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_foc
 	$(CC) $(CFLAGS) examples/induction_ifoc.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_ifoc
 	$(CC) $(CFLAGS) examples/pmsm_foc.c $(LIB) $(LDLIBS) -o $(BUILD)/pmsm_foc

@@ -4,7 +4,8 @@ The main winding draws current at rest, but in a symmetric motor it produces
 no starting torque. The auxiliary winding sits 90 electrical degrees away.
 A series capacitor shifts its current relative to the main current, producing
 starting torque. Once the rotor is moving, the main winding can keep it
-running under a modest load.
+running under a modest load. For voltage control after startup, see the
+[SCR phase-control example](induction-scr.md).
 
 ## Run the demo
 

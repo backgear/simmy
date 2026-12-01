@@ -38,7 +38,7 @@ int SimmySinglePhaseParamsValid(const SimmySinglePhaseParams *p) {
 }
 
 void SimmySinglePhaseInit(SimmySinglePhaseState *s, int auxiliaryClosed) {
-  *s = (SimmySinglePhaseState){.auxiliaryClosed = !!auxiliaryClosed};
+  *s = (SimmySinglePhaseState){.auxiliaryClosed = !!auxiliaryClosed, .mainClosed = 1};
 }
 
 static double WindingCurrent(const SimmySinglePhaseState *s, const Inductance *l, int k) {
@@ -49,7 +49,7 @@ static SimmySinglePhaseOutput Evaluate(const SimmySinglePhaseState *s, const Ind
                                        int polePairs) {
   SimmySinglePhaseOutput o = {0};
   for (int k = 0; k < 2; k++) {
-    if (k == AUX && !s->auxiliaryClosed) {
+    if (!(k == MAIN ? s->mainClosed : s->auxiliaryClosed)) {
       o.rotorCurrent[k] = s->rotorFlux[k]/l->lr;
     } else {
       o.windingCurrent[k] = WindingCurrent(s, l, k);
@@ -87,7 +87,8 @@ static SimmySinglePhaseState Derivative(const SimmySinglePhaseState *s, const In
                       in->electricalSpeed*s->rotorFlux[AUX];
   d.rotorFlux[AUX] = -p->rotorResistance*o.rotorCurrent[AUX] +
                      in->electricalSpeed*s->rotorFlux[MAIN];
-  d.statorFlux[MAIN] = in->lineVoltage - p->statorResistance[MAIN]*o.windingCurrent[MAIN];
+  if (s->mainClosed)
+    d.statorFlux[MAIN] = in->lineVoltage - p->statorResistance[MAIN]*o.windingCurrent[MAIN];
   if (s->auxiliaryClosed) {
     d.statorFlux[AUX] = in->lineVoltage - s->capacitorVoltage -
                         p->statorResistance[AUX]*o.windingCurrent[AUX];
@@ -106,14 +107,14 @@ static SimmySinglePhaseState Offset(SimmySinglePhaseState s, SimmySinglePhaseSta
 }
 
 /* The open winding follows the rotor flux; it has no independent state. */
-static void ConstrainAuxiliary(SimmySinglePhaseState *s, const Inductance *l) {
-  s->statorFlux[AUX] = l->mutual[AUX]/l->lr*s->rotorFlux[AUX];
+static void ConstrainWinding(SimmySinglePhaseState *s, const Inductance *l, int axis) {
+  s->statorFlux[axis] = l->mutual[axis]/l->lr*s->rotorFlux[axis];
 }
 
 void SimmySinglePhaseCloseAuxiliary(SimmySinglePhaseState *s, const SimmySinglePhaseParams *p) {
   if (s->auxiliaryClosed) return;
   Inductance l = WindingInductance(p);
-  ConstrainAuxiliary(s, &l);
+  ConstrainWinding(s, &l, AUX);
   s->auxiliaryClosed = 1;
 }
 
@@ -130,8 +131,23 @@ static double Integrate(SimmySinglePhaseState *s, const Interval *in, double dt)
   *s = Offset(*s, k2, dt/3);
   *s = Offset(*s, k3, dt/3);
   *s = Offset(*s, k4, dt/6);
-  if (!s->auxiliaryClosed) ConstrainAuxiliary(s, &in->l);
+  if (!s->mainClosed) ConstrainWinding(s, &in->l, MAIN);
+  if (!s->auxiliaryClosed) ConstrainWinding(s, &in->l, AUX);
   return (t[0] + 2*t[1] + 2*t[2] + t[3])/6;
+}
+
+/* Locate a current zero bracketed by the start and end of a closed step. */
+static double CrossingTime(const SimmySinglePhaseState *s, const Interval *in,
+                           int axis, int direction, double dt) {
+  double lo = 0, hi = dt;
+  for (int i = 0; i < 32; i++) {
+    double mid = (lo + hi)*.5;
+    SimmySinglePhaseState trial = *s;
+    Integrate(&trial, in, mid);
+    if (direction*WindingCurrent(&trial, &in->l, axis) > 0) lo = mid;
+    else hi = mid;
+  }
+  return hi;
 }
 
 double SimmySinglePhaseStep(SimmySinglePhaseState *s, const SimmySinglePhaseParams *p,
@@ -150,23 +166,64 @@ double SimmySinglePhaseStep(SimmySinglePhaseState *s, const SimmySinglePhasePara
     *s = end;
     return torque;
   }
-  double lo = 0, hi = dt;
+  double crossing = dt;
   if (stop != 0) {
-    for (int i = 0; i < 32; i++) {
-      double mid = (lo + hi)*.5;
-      SimmySinglePhaseState trial = *s;
-      Integrate(&trial, &in, mid);
-      double current = WindingCurrent(&trial, &in.l, AUX);
-      if (current != 0 && (current > 0) == (start > 0)) lo = mid;
-      else hi = mid;
-    }
-    torque = Integrate(s, &in, hi);
+    crossing = CrossingTime(s, &in, AUX, start > 0 ? 1 : -1, dt);
+    torque = Integrate(s, &in, crossing);
   } else {
     *s = end;
   }
   s->auxiliaryClosed = 0;
-  ConstrainAuxiliary(s, &in.l);
-  double after = Integrate(s, &in, dt-hi);
-  double fraction = hi/dt;
+  ConstrainWinding(s, &in.l, AUX);
+  double after = Integrate(s, &in, dt-crossing);
+  double fraction = crossing/dt;
+  return fraction*torque + (1-fraction)*after;
+}
+
+void SimmySinglePhaseScrInit(SimmySinglePhaseScrState *s) {
+  *s = (SimmySinglePhaseScrState){0};
+}
+
+static void FireScr(SimmySinglePhaseScrState *s, const Interval *in, int gate) {
+  if (!gate) return;
+  double unused;
+  SimmySinglePhaseState d = Derivative(&s->motor, in, &unused);
+  double induced = in->l.mutual[MAIN]/in->l.lr*d.rotorFlux[MAIN];
+  if (gate*(in->lineVoltage-induced) > 0) {
+    s->motor.mainClosed = 1;
+    s->conducting = gate;
+  }
+}
+
+double SimmySinglePhaseScrStep(SimmySinglePhaseScrState *s, const SimmySinglePhaseParams *p,
+                               double voltage, double speed, int gate, double dt) {
+  Interval in = {p, WindingInductance(p), voltage, p->polePairs*speed};
+  if (!s->conducting) FireScr(s, &in, gate);
+  if (!s->conducting) return Integrate(&s->motor, &in, dt);
+
+  int direction = s->conducting;
+  SimmySinglePhaseState end = s->motor;
+  double torque = Integrate(&end, &in, dt);
+  double stop = WindingCurrent(&end, &in.l, MAIN);
+  if (direction*stop > 0) {
+    s->motor = end;
+    return torque;
+  }
+  double crossing = dt;
+  if (stop != 0) {
+    crossing = CrossingTime(&s->motor, &in, MAIN, direction, dt);
+    torque = Integrate(&s->motor, &in, crossing);
+  } else {
+    s->motor = end;
+  }
+  s->conducting = 0;
+  s->motor.mainClosed = 0;
+  ConstrainWinding(&s->motor, &in.l, MAIN);
+  if (crossing == dt) return torque;
+
+  /* The next SCR may already be gated when the previous current ends. */
+  if (gate != direction) FireScr(s, &in, gate);
+  double after = Integrate(&s->motor, &in, dt-crossing);
+  double fraction = crossing/dt;
   return fraction*torque + (1-fraction)*after;
 }

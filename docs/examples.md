@@ -155,6 +155,9 @@ speed, trigger reclose under load, and measure winding current phase lead.
 The [single-phase motor page](motors/single-phase-induction.md) has the
 reproduction commands and plots.
 
+The [SCR phase-control example](motors/induction-scr.md) sweeps firing delay
+with the shaft held at fixed speeds and under a two-flute cutting load.
+
 ## PMSM (continuous-angle FOC, no Hall sensors)
 
 ```sh
