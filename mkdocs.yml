@@ -56,6 +56,7 @@ nav:
       - BLDC / permanent-magnet: motors/bldc.md
       - Induction (3-phase): motors/induction.md
       - Induction (single-phase): motors/single-phase-induction.md
+      - SCR phase control: motors/induction-scr.md
       - Stepper: motors/stepper.md
       - Solenoid / linear actuators: motors/solenoid.md
   - Mechanical chain: mechanical-chain.md
