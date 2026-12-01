@@ -147,6 +147,14 @@ build/induction_ifoc --steps 8 > build/induction_ifoc_fine.csv
 See [the induction motor page](motors/induction.md) for the sample motor,
 the three drive modes, and measured results.
 
+## Induction (single-phase)
+
+`build/induction_single_phase` writes a capacitor-start trace and a main-only
+baseline. Run the `threshold`, `load`, and `capacitor` modes to vary cutout
+speed, trigger reclose under load, and measure winding current phase lead.
+The [single-phase motor page](motors/single-phase-induction.md) has the
+reproduction commands and plots.
+
 ## PMSM (continuous-angle FOC, no Hall sensors)
 
 ```sh

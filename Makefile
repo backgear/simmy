@@ -3,7 +3,8 @@ CFLAGS ?= -std=gnu11 -Wall -Wextra -O2 -Iinclude -Isrc
 LDLIBS := -lm
 
 BUILD := build
-LIB_SRCS := src/simmy.c src/simmy_induction.c src/simmy_bldc.c src/simmy_solenoid.c src/simmy_json.c src/simmy_config.c
+LIB_SRCS := src/simmy.c src/simmy_induction.c src/simmy_induction_single_phase.c \
+            src/simmy_bldc.c src/simmy_solenoid.c src/simmy_json.c src/simmy_config.c
 LIB_OBJS := $(patsubst src/%.c,$(BUILD)/%.o,$(LIB_SRCS))
 LIB := $(BUILD)/libsimmy.a
 
@@ -19,6 +20,8 @@ lib: $(LIB)
 $(BUILD)/%.o: src/%.c include/simmy.h include/simmy_bldc.h include/simmy_solenoid.h src/simmy_json.h
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/simmy_induction_single_phase.o: include/simmy_induction_single_phase.h
 
 $(LIB): $(LIB_OBJS)
 	ar rcs $@ $(LIB_OBJS)
@@ -40,6 +43,8 @@ test: $(LIB)
 	$(BUILD)/test_stepper_moves
 	$(CC) $(CFLAGS) tests/test_induction.c $(LIB) $(LDLIBS) -o $(BUILD)/test_induction
 	$(BUILD)/test_induction
+	$(CC) $(CFLAGS) tests/test_induction_single_phase.c $(LIB) $(LDLIBS) -o $(BUILD)/test_induction_single_phase
+	$(BUILD)/test_induction_single_phase
 	$(CC) $(CFLAGS) tests/test_induction_foc.c $(LIB) $(LDLIBS) -o $(BUILD)/test_induction_foc
 	$(BUILD)/test_induction_foc
 	$(CC) $(CFLAGS) tests/test_induction_ifoc.c $(LIB) $(LDLIBS) -o $(BUILD)/test_induction_ifoc
@@ -71,6 +76,7 @@ examples: $(LIB)
 	$(CC) $(CFLAGS) examples/stepper_velocity.c $(LIB) $(LDLIBS) -o $(BUILD)/stepper_velocity
 	$(CC) $(CFLAGS) examples/stepper_compensation.c $(LIB) $(LDLIBS) -o $(BUILD)/stepper_compensation
 	$(CC) $(CFLAGS) examples/induction_vfd.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_vfd
+	$(CC) $(CFLAGS) examples/induction_single_phase.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_single_phase
 	$(CC) $(CFLAGS) examples/induction_foc.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_foc
 	$(CC) $(CFLAGS) examples/induction_ifoc.c $(LIB) $(LDLIBS) -o $(BUILD)/induction_ifoc
 	$(CC) $(CFLAGS) examples/pmsm_foc.c $(LIB) $(LDLIBS) -o $(BUILD)/pmsm_foc
