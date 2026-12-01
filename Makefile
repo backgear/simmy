@@ -11,7 +11,7 @@ LIB := $(BUILD)/libsimmy.a
 ANALOG_SERVO_DIR := ../analog-servo
 ANALOG_SERVO_RLS_DIR ?= ../analog-servo-rls
 
-.PHONY: all lib test test-tools examples integration rls-integration rls-axis-command-v2 clean
+.PHONY: all lib test test-tools test-python examples integration rls-integration rls-axis-command-v2 clean
 
 all: lib test examples
 
@@ -68,6 +68,9 @@ test: $(LIB)
 test-tools:
 	python3 -m unittest discover -s tests -p 'test_*runner.py'
 	python3 -m unittest discover -s tests -p 'test_bldc_metrics.py'
+
+test-python:
+	python3 -m unittest discover -v -s tests
 
 examples: $(LIB)
 	$(CC) $(CFLAGS) examples/mechanical_signatures.c $(LIB) $(LDLIBS) -o $(BUILD)/mechanical_signatures
