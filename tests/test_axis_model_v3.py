@@ -46,11 +46,14 @@ class V3KernelTests(unittest.TestCase):
             expected,ev = self.run_model(name,u,extra)
             params=np.r_[self.p,extra];state=initial_state()
             x,v=self.stateful.run(family,u,params,state)
-            np.testing.assert_array_equal(x,expected);np.testing.assert_array_equal(v,ev)
+            # Separately compiled kernels can differ by floating-point roundoff.
+            np.testing.assert_allclose(x, expected, rtol=1e-13, atol=1e-13)
+            np.testing.assert_allclose(v, ev, rtol=1e-13, atol=1e-13)
             state=initial_state();a,_=self.stateful.run(family,u[:1001],params,state)
             self.stateful.gap(family,0,params,state)
             b,_=self.stateful.run(family,u[1000:],params,state)
-            np.testing.assert_array_equal(np.r_[a[:-1],b],expected)
+            # Splitting a run must preserve the stateful kernel's exact result.
+            np.testing.assert_array_equal(np.r_[a[:-1],b],x)
 
     def test_stateful_gap_preserves_subsample_clock_remainder(self):
         params=np.r_[self.p,350,350,10000,3,.5,.05];state=initial_state()
