@@ -8,10 +8,8 @@ make integration      # OPTIONAL -- only if a ../analog-servo sibling repo exist
 make rls-integration  # OPTIONAL -- only if a ../analog-servo-rls sibling worktree exists
 ```
 
-Only dependencies: a C compiler and libm. No Python, no third-party JSON
-library -- the config parser is hand-rolled (see "JSON config files"
-below). Plotting examples' output (optional, see [examples](examples.md))
-additionally needs Python, NumPy and Matplotlib.
+The C targets need only a C compiler and libm. Plotting examples' output
+(optional, see [examples](examples.md)) needs Python, NumPy and Matplotlib.
 
 `make integration` links the REAL `firmware/src/Control.c` from a sibling
 `analog-servo` repo and replays a scenario its own native test suite
@@ -19,6 +17,25 @@ already calibrated. `make rls-integration` additionally links
 `RLS.c`/`GainGlide.c` from a sibling `analog-servo-rls` worktree to
 exercise its online, in-move velocity-loop self-tuner. Both are skipped
 (not failed) when the sibling isn't present.
+
+## Tests in GitHub Actions
+
+On pull requests and pushes to `main`, GitHub Actions runs the C tests and
+builds the examples with GCC and Clang. It also runs the Python suite under
+`tests/`; Python tests that need external controller sources skip when those
+sources are absent. The separate `characterization_fitter` suite is not part
+of this workflow.
+
+To run the same checks locally, use a Python virtual environment and run:
+
+```sh
+make -j"$(nproc)" test examples
+python3 -m pip install -r tests/requirements.txt
+make test-python
+```
+
+`make test-tools` runs a smaller subset that needs only the Python standard
+library.
 
 ## JSON config files
 
